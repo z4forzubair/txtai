@@ -42,6 +42,8 @@ class RequestHandler(BaseHTTPRequestHandler):
             # Echo back credential headers or return test data
             if self.path == "/headers":
                 response = f"{self.headers.get('Authorization')}|{self.headers.get('Cookie')}".encode("utf-8")
+            elif self.path.startswith("/echo/"):
+                response = self.path.encode("utf-8")
             else:
                 response = "test".encode("utf-8")
 
@@ -125,6 +127,10 @@ class TestURLRetrieve(unittest.TestCase):
         urlretrieve = URLRetrieve()
         data = urlretrieve("http://127.0.0.1:8006/data")
         self.assertEqual(data, b"test")
+
+        # Spaces and non-ASCII characters are percent-encoded, existing escapes are unchanged
+        data = urlretrieve("http://127.0.0.1:8006/echo/caf\u00e9 %20.txt?q=\u00fc a&r=%26")
+        self.assertEqual(data, b"/echo/caf%C3%A9%20%20.txt?q=%C3%BC%20a&r=%26")
 
     def testSafeopen(self):
         """

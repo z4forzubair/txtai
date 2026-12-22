@@ -7,7 +7,8 @@ import ipaddress
 import socket
 
 from http.client import HTTPConnection, HTTPSConnection
-from urllib.parse import urlparse
+from string import punctuation
+from urllib.parse import quote, urlparse, urlsplit, urlunsplit
 from urllib.request import (
     HTTPDefaultErrorHandler,
     HTTPErrorProcessor,
@@ -75,9 +76,24 @@ class URLRetrieve(Pipeline):
             data
         """
 
-        with contextlib.closing(self.opener.open(Request(url, headers=self.headers), timeout=self.timeout)) as connection:
+        with contextlib.closing(self.opener.open(Request(self.encode(url), headers=self.headers), timeout=self.timeout)) as connection:
             # Read up to readlimit bytes
             return connection.read(self.readlimit)
+
+    def encode(self, url):
+        """
+        Percent-encodes spaces and non-ASCII characters in the url path and query. Existing escapes are not changed.
+
+        Args:
+            url: input url
+
+        Returns:
+            encoded url
+        """
+
+        parts = urlsplit(url)
+        path, query = [quote(x, safe=punctuation) for x in (parts.path, parts.query)]
+        return urlunsplit(parts._replace(path=path, query=query))
 
     def isprivateurl(self, url):
         """
